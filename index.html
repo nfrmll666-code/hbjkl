@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OBLIKROOM — Солнцезащитные очки</title>
+  <meta name="description" content="Фирменный Telegram Mini App бутика солнцезащитных очков @oblikroom. 100% UV400, поляризация, фотохром и твёрдый чехол в подарок." />
+  <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --elevated: #efece4;
+      --ink: #161513;
+      --muted: #666159;
+      --accent: #8c6239;
+      --cta-bg: #161513;
+      --cta-fg: #f5f2eb;
+      --border: rgba(22, 21, 19, 0.08);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html.dark {
+      --bg: #0b0b0d;
+      --surface: #141417;
+      --elevated: #1c1c21;
+      --ink: #f5f2eb;
+      --muted: #9d978c;
+      --accent: #d4af6a;
+      --cta-bg: #f5f2eb;
+      --cta-fg: #161513;
+      --border: rgba(245, 242, 235, 0.09);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    button, input { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; padding: 0; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .font-display { font-family: var(--font-display); }
+    .no-sb::-webkit-scrollbar { display: none; }
+    .no-sb { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Animated Optical Prism Background */
+    .bg-prism { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; will-change: transform, opacity; }
+    .orb-1 {
+      top: -110px; right: -90px; width: 400px; height: 400px;
+      background: radial-gradient(circle at 40% 40%, rgba(212,175,106,0.24), rgba(140,98,57,0.06) 55%, transparent 75%);
+      animation: driftA 18s ease-in-out infinite;
+    }
+    .orb-2 {
+      top: 38%; left: -120px; width: 360px; height: 360px;
+      background: radial-gradient(circle at 60% 50%, rgba(168,146,112,0.18), transparent 72%);
+      animation: driftB 24s ease-in-out infinite;
+    }
+    @keyframes driftA { 0%,100%{transform:translate3d(-5%,-4%,0) scale(1);opacity:.55} 50%{transform:translate3d(7%,6%,0) scale(1.08);opacity:.85} }
+    @keyframes driftB { 0%,100%{transform:translate3d(6%,4%,0) scale(1.04);opacity:.45} 50%{transform:translate3d(-7%,-5%,0) scale(.96);opacity:.72} }
+    @keyframes sheen { 0%{transform:translate3d(-120%,0,0) skewX(-18deg)} 100%{transform:translate3d(240%,0,0) skewX(-18deg)} }
+    @keyframes fadeUp { from{opacity:0;transform:translate3d(0,10px,0)} to{opacity:1;transform:translate3d(0,0,0)} }
+
+    /* Brand Splash */
+    .splash {
+      position: fixed; inset: 0; z-index: 90; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    .splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo { font-family: var(--font-display); font-size: 36px; font-weight: 600; letter-spacing: .2em; }
+    .splash-line { width: 92px; height: 1px; background: var(--accent); margin-top: 10px; }
+
+    /* Header (3-zone, 52px) */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .topbar-inner {
+      max-width: 1120px; margin: 0 auto; height: 52px; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .brand { font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: .16em; white-space: nowrap; }
+    .desk-nav { display: none; align-items: center; gap: 28px; }
+    .desk-nav button { font-size: 14px; font-weight: 500; color: var(--muted); padding: 6px 0; position: relative; white-space: nowrap; }
+    .desk-nav button.active { color: var(--ink); }
+    .desk-nav button.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--accent); }
+    .cart-btn {
+      height: 36px; padding: 0 14px; border-radius: 12px; background: var(--cta-bg); color: var(--cta-fg);
+      font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      transition: transform .15s ease;
+    }
+    .cart-btn:active { transform: scale(.95); }
+
+    /* Main Container */
+    main { position: relative; z-index: 10; max-width: 1120px; margin: 0 auto; padding: 14px 16px calc(80px + var(--safe-bottom)); }
+    @media (min-width: 768px) {
+      .desk-nav { display: flex; }
+      main { padding: 24px 24px 48px; }
+      .bot-nav { display: none !important; }
+    }
+
+    /* Hero with Real @oblikroom Photo */
+    .hero {
+      position: relative; border-radius: 22px; overflow: hidden; margin-bottom: 18px;
+      background: #141210; border: 1px solid var(--border); padding: 24px 20px; color: #f5f2eb;
+      min-height: 240px; display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .hero-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: .72; transition: transform .7s ease;
+    }
+    .hero:hover .hero-bg { transform: scale(1.03); }
+    .hero-scrim {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to top, rgba(11,11,13,.92) 0%, rgba(11,11,13,.48) 55%, rgba(11,11,13,.15) 100%);
+    }
+    .hero:hover::after {
+      content: ""; position: absolute; inset: 0; width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent);
+      animation: sheen .9s cubic-bezier(.16,1,.3,1); pointer-events: none;
+    }
+    .hero-inner { position: relative; z-index: 2; }
+    .hero h1 { font-family: var(--font-display); font-size: clamp(28px, 6vw, 44px); line-height: 1.05; margin: 6px 0 8px; max-width: 540px; text-wrap: balance; }
+    .hero p { margin: 0; font-size: 13px; line-height: 1.5; color: rgba(245,242,235,.85); max-width: 440px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn-light { height: 40px; padding: 0 16px; border-radius: 12px; background: #f5f2eb; color: #161513; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-glass { height: 40px; padding: 0 16px; border-radius: 12px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(6px); }
+
+    /* Stories */
+    .stories { display: flex; gap: 14px; overflow-x: auto; padding: 4px 0 14px; }
+    .story-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+    .story-ring { width: 66px; height: 66px; border-radius: 50%; padding: 2px; border: 1.5px solid var(--accent); overflow: hidden; }
+    .story-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; background: var(--elevated); }
+    .story-label { font-size: 11px; font-weight: 500; white-space: nowrap; }
+
+    /* Search & Filters */
+    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .search-row { display: flex; gap: 8px; }
+    .search-box { position: relative; flex: 1; }
+    .search-box input {
+      width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); padding: 0 36px 0 14px; font-size: 14px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .sort-btn {
+      height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .tabs-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--cta-bg); color: var(--cta-fg); border-color: transparent; }
+
+    /* Product Grid */
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+    @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; } }
+    @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    .card { display: flex; flex-direction: column; animation: fadeUp .28s ease both; }
+    .card-media {
+      position: relative; aspect-ratio: 4/5; border-radius: 16px; overflow: hidden;
+      background: var(--elevated); border: 1px solid var(--border);
+    }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+    .card:hover .card-media img { transform: scale(1.03); }
+    .card-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+    .icon-round {
+      width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--surface) 84%, transparent);
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .icon-round.on { background: var(--accent); color: #fff; }
+    .card-meta { font-size: 11px; color: var(--muted); margin: 8px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-title { font-size: 14px; font-weight: 600; line-height: 1.3; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .price-now { font-size: 15px; font-weight: 700; }
+    .price-old { font-size: 11px; color: var(--muted); text-decoration: line-through; margin-left: 5px; }
+    .card-sub { font-size: 11px; color: var(--accent); font-weight: 500; margin-top: 2px; }
+    .add-sq {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--elevated);
+      display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; flex-shrink: 0;
+    }
+    .add-sq.in { background: var(--accent); color: #fff; font-size: 14px; }
+
+    /* Bottom Mobile Nav (56px) */
+    .bot-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      padding-bottom: var(--safe-bottom);
+    }
+    .bot-grid { display: grid; grid-template-columns: repeat(4, 1fr); height: 56px; }
+    .bot-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 600; color: var(--muted); position: relative; }
+    .bot-item.active { color: var(--accent); }
+    .bot-item.active::before { content: ""; position: absolute; top: 0; width: 30px; height: 2px; border-radius: 2px; background: var(--accent); }
+
+    /* Panels & Real-Photo Optical Lab */
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+    .seg-bar { display: flex; gap: 4px; background: var(--elevated); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+    .seg-bar button { flex: 1; min-height: 40px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .seg-bar button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+    .lens-stage {
+      position: relative; aspect-ratio: 4/3; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); margin-bottom: 12px; user-select: none; touch-action: none; background: #161513;
+    }
+    .lens-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .lens-glare {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 72% 20%, rgba(255,252,232,.56), rgba(255,248,225,.18) 40%, transparent 72%);
+    }
+    .lens-protected { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .lens-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; box-shadow: 0 0 8px rgba(0,0,0,.45); }
+    .lens-knob {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #161513;
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; box-shadow: 0 2px 10px rgba(0,0,0,.3);
+    }
+    .lens-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+    .lens-tag { position: absolute; bottom: 10px; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; pointer-events: none; }
+
+    /* Face Shapes */
+    .face-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (min-width: 640px) { .face-grid { grid-template-columns: repeat(4, 1fr); } }
+    .face-btn {
+      padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+      display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    }
+    .face-btn.active { background: var(--cta-bg); color: var(--cta-fg); border-color: transparent; }
+
+    /* Sheets & Modals */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.56);
+      display: flex; align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    .backdrop.hidden { display: none; }
+    .sheet {
+      width: 100%; max-width: 640px; max-height: 92dvh; background: var(--bg); color: var(--ink);
+      border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden;
+      animation: fadeUp .24s cubic-bezier(.16,1,.3,1);
+    }
+    .sheet-head {
+      display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 16px 16px 100px; }
+    .sheet-foot {
+      padding: 12px 16px calc(14px + var(--safe-bottom)); border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 96%, transparent); flex-shrink: 0;
+    }
+    .primary-cta {
+      width: 100%; height: 48px; border-radius: 14px; background: var(--cta-bg); color: var(--cta-fg);
+      font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .field {
+      width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); padding: 0 14px; font-size: 14px; outline: none; margin-bottom: 10px;
+    }
+    .story-modal {
+      position: fixed; inset: 0; z-index: 80; background: #0b0b0d; color: #f5f2eb;
+      display: flex; flex-direction: column;
+    }
+    .story-modal.hidden { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .orb-1, .orb-2, .card, .sheet { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-logo">OBLIKROOM</div>
+    <div class="splash-line"></div>
+  </div>
+
+  <div class="bg-prism" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" onclick="setTab('catalog')">OBLIKROOM</button>
+      <nav class="desk-nav" aria-label="Навигация">
+        <button data-nav="catalog" class="active" onclick="setTab('catalog')">Каталог</button>
+        <button data-nav="lenses" onclick="setTab('lenses')">Линзы</button>
+        <button data-nav="fit" onclick="setTab('fit')">Подбор</button>
+        <button data-nav="atelier" onclick="setTab('atelier')">Ателье</button>
+      </nav>
+      <button class="cart-btn" onclick="openCart()">
+        <span>Корзина</span>
+        <span id="cart-badge" class="tabular"></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app-main"></main>
+
+  <nav class="bot-nav" aria-label="Нижняя навигация">
+    <div class="bot-grid">
+      <button class="bot-item active" data-bnav="catalog" onclick="setTab('catalog')"><span>🕶️</span><span>Каталог</span></button>
+      <button class="bot-item" data-bnav="lenses" onclick="setTab('lenses')"><span>👁️</span><span>Линзы</span></button>
+      <button class="bot-item" data-bnav="fit" onclick="setTab('fit')"><span>📐</span><span>Подбор</span></button>
+      <button class="bot-item" data-bnav="atelier" onclick="setTab('atelier')"><span>✦</span><span>Ателье</span></button>
+    </div>
+  </nav>
+
+  <div id="story-modal" class="story-modal hidden"></div>
+  <div id="sheet-backdrop" class="backdrop hidden" onclick="closeSheet()">
+    <div id="sheet-content" class="sheet" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <script>
+    // Автоматическая адаптация темы под Telegram и устройство
+    (function initAdaptiveTheme() {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+      function apply() {
+        var dark = (tg && tg.colorScheme)
+          ? tg.colorScheme === 'dark'
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', !!dark);
+        var bg = dark ? '#0B0B0D' : '#F6F4EF';
+        try { tg && tg.setHeaderColor && tg.setHeaderColor(bg); tg && tg.setBackgroundColor && tg.setBackgroundColor(bg); } catch (e) {}
+      }
+      apply();
+      try { tg && tg.onEvent && tg.onEvent('themeChanged', apply); } catch (e) {}
+      try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply); } catch (e) {}
+      setTimeout(function(){ document.getElementById('splash').classList.add('hide'); }, 550);
+    })();
+
+    function haptic(type) {
+      try { window.Telegram.WebApp.HapticFeedback.impactOccurred(type || 'light'); } catch (e) {}
+    }
+    function openTgLink(url) {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && tg.openTelegramLink && url.indexOf('https://t.me/') === 0) tg.openTelegramLink(url);
+      else window.location.href = url;
+    }
+
+    // Реальная пляжная солнечная фотография из @oblikroom (пост #1082) для главного баннера и теста линз
+    var OUTDOOR_SUN_PHOTO = 'https://cdn4.telesco.pe/file/rGA_PdeB8AMcpH1RyLzVlyzEl83udwWIdG5Q5nql3RGfIfju9C0Mh004LI2YMDFpVzmAe6HUQqUKzEOwCA96NdIqX74HbhiLEpVcnnocuHj3FIk9dmkDM_cZ3PX0JbOJQ7WOAtlDA4TOZGdnp8rXohTwsYjWqzKd4JsNcJGLO5txTatPdjpxPmSPpbj3mSmJ8n2_nnxGt_FATilw-lgB7SnsJ38X0dLYXnGh4lBGi3Pi4hmJrZ1FDz9Qv_88spW1NtqOxL2Y6ghOqbPEbR9s31wUDMFoMHPwiNrX5q4tOvt6CR8dx9W_ukqG7uCJCP9-iESfU315pRrB8VecJZFkHA.jpg';
+
+    var CHANNEL = {
+      title: 'OBLIKROOM | СОЛНЦЕЗАЩИТНЫЕ ОЧКИ',
+      username: '@oblikroom',
+      url: 'https://t.me/oblikroom',
+      contact: 'ivanjeka87',
+      subs: '198', photos: '634', videos: '318',
+      avatar: 'https://cdn4.telesco.pe/file/PmPBi9Un11nWtL5Pzf__XK-jUYoI-ilTxMm8cqTtCJwKqku34f941e16LK-0dAnL9Uu4SOEK-D0o4-o6GxoF5KkBed-6-9Z6DKWsWrHaiLL3f6G2dr-yIwUiMYDKD2uCMK1KomBbWiyzMWFUtylRIvEFgoG0wzXFFHe_c-ARa21h_z81cYRSzvVo0_NlZqea8bTIaOGSoV7N-BKa0hLVO67GL8Cc7ROJ_tqgbRlChQlPUVpwQxFQji2yTCYWzB7zSwmI1iMT4D-sKORGailRTVRJ70QMy_4LRpD1vRZhOTRvmAYS4glB1VdwvQh7-5UVsIaO0JFupMDbU5YS3NwBBA.jpg'
+    };
+
+    var PRODUCTS = [
+      {id:1149,t:'Фотохром Поляризация · 1149',s:'Фотохромные · Поляризация · UV 400',d:'+чехол в подарок 🎁\n• антибликовая защита — поляризация\n• защита UV 400\n• фотохромные — темнеют на солнце',p:3990,o:4990,pct:20,pol:1,ph:1,st:'aviator',fc:['oval','square','heart'],col:'Фотохром Хамелеон',imgs:['https://cdn4.telesco.pe/file/Sm6L-uH-xqA-8wHCjO_3m3PYw8L6pLgQklKT9dTIiHPspMd8uG_5ptvv92T0kFDKMi_Q-Z4XxkU68GiMGKwV_d0h_jqq036tD7w1ZQcd88n9onlkQ8bvbrC1HkifccBf7K6TbfVo6lkgn28A1eg-KBx21IJ6X9t8hR5ZFPSK0DWtiNpfzjz469HOM5bNOInrxQJU1kOY-cLsrn3ylCOFQIGJIr5BJqrgZxCz1WVJNKBZson-LUoJB1VNo2QCQ5XfimEy44Ad60IwToYitnhk85TWlb547cwXOYM4HiUVuRE32VgM3aV2z3_IDruiqmQqiYCJ-1geA5AUFm6BHEonhQ.jpg','https://cdn4.telesco.pe/file/mpJ_vI2fxlv6J96fPUSk2WoJjH9Ph9xTXKBPSVV9gOtTD28tIK2dS4rC5A9UkW4mMhEhtCi0EAS1UxXHKhyL488qbBsUZFmS_c9ikZw_9cQB0MmREZ0kW-2wRaJBMCLQyijwXYFOghPWO4V_uBsTXIWxzHiX8ZKdVltrL0qQnqcWVC7-hdsNlPmXQ6JibRz9QfksHLIX09YHAcXP3PvIo-iBH7MhjdoTR5qXWeHovNh1AM0enV0k2cZqRe6KA9VwP57ezH5MIL96Mp1M3CHYyr9bKZkslXDBgaZARRKpR28JBjd4Mvo52AAFB5bW14kMZpMPKT0KkL8PKosqDGP-Rg.jpg']},
+      {id:1147,t:'Премиум Поляризация · 1147',s:'Поляризация · UV 400',d:'+чехол в подарок 🎁\n• антибликовая защита — поляризация\n• защита UV 400',p:3990,o:4990,pct:20,pol:1,ph:0,st:'cat-eye',fc:['square','heart','oval'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/e-tYunpXm3MkBEdDpBXioMcLcW03QJK3KsVY9tZPMCxYEgp8korNJlwSHMUPNEdgEZUvdKdacam0pdgIGyaJsysrE3tHmnzPSJyCoj8ESipTQk_1vFHVazzJ4Th5XjaBFuPOST10bMp7uq0tt0oV7KFJk0RutK5fYMBwkwwrSY8lviaoeWu6Mg3qAvZXDcbwWjCeuymOPlfq3gbx51GhfearR3EOX-4155NXCSjYAaFJeXEFuGBvdQYDJQjDqJ6SPRzPJz00KhkKqwb_nUdpO58Ll-qlC-CFnV6xp0UTAnD_pJQsUcxsJbAYa8so2r5tBA37rx-UtjJyZKHkG8Rt0A.jpg','https://cdn4.telesco.pe/file/pizt4NpEgirDVfnnRrTL5W5BY_GrFvxt0Zvll3YhlgSJHUzPhMFNogvUJzznFuWQf_doIh2ZXdXVpAPPh7N-IX2D-fA7icu97isppn2VwWgcGw940rtCaLk8lohzVCsmAfcFznuu8-VHRaN2pJiNQDUb6c8DYFV3qDUWfZfXHf2p-HF6XnSh4zzeIPzn0MaeUJ8DEGyI9ytKA9BDN8iDbxBph2FMuy5yt12aUqagpAv6NzX1IT54QtK5XsYLaNQzXmPL7n91BCiw3xg1JQixIvNiBErlIui1bTEOc0NqfB4xLBkMTp4t10zSkjUL9O4SIaQ1K9XrcLiZR8GsTAv4lQ.jpg']},
+      {id:1145,t:'Премиум Поляризация · 1145',s:'Поляризация · UV 400',d:'+чехол в подарок 🎁\n• антибликовая защита — поляризация\n• защита UV 400',p:3990,o:4990,pct:20,pol:1,ph:0,st:'geometric',fc:['round','oval'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/Aj8MgEpS2cCc3eWw6haBze_YjsAZAPPdip5FqZVNSytikWepSvzMRoagLT0sVg74RJ4IRSPEhP2-JmQU9uIwwipvjDxv9uM4Xz5J8KO4JAwYMqGcH5qEYpNsS_K_GAOb9md-ob3MN2JGk1tEMqA9G6Df54PQUo6OgEbyk5ippRrtnHB87TnPHHT-BNxIM50nXpKvKO8R-6XiVlJaCmyC07D98zpg-ZgiG4TVwn9WTshGP7ycAcy68dejRG1-Xc6aEyI8awxjJAxtvtwU1EgfJ4pFSi79Ecu9Wh6KHZlP1Kxg-ZwHWwd764WCgK3mWq1kpj2KaqxbICiHPt_s0SNK7Q.jpg','https://cdn4.telesco.pe/file/j1tpuYvi2O4C25WdRrst2Xz7200F1G7CFSbdtwoL0ZDkMJKPxPcsyLXfaVEpfht1eI3cwnEVAMgNS5p7RLtBU-J3w0IFApkjlfpqHcUW0HhJHQr7HSaYqA1-wkPn6Drk00b6VdrApPlU-7doKcqnntEzy3lVzeivpaUmwDRhKnFGfpswCdxnXb9RUZqAjNEiFluXb8bbOSs0jkomUYdMOra7SLqO4J5tAckqSdEQ2aZxh9wAeazNs0bCiYewxZa_NCN2EsKKo4N-T88bRjTz2i6_NvJidceMAfSVC0DczNBOZa2y_p2jcqlsR7x98J4AN3FryToDsp8jTG-JxRsd_g.jpg']},
+      {id:1143,t:'Фотохром Поляризация · 1143',s:'Фотохромные · Поляризация · UV 400',d:'+ чехол в подарок 🎁\n• антибликовая защита — поляризация\n• защита UV 400\n• фотохромные — темнеют на солнце',p:3190,o:3990,pct:20,pol:1,ph:1,st:'aviator',fc:['oval','square','heart'],col:'Фотохром Хамелеон',imgs:['https://cdn4.telesco.pe/file/nrWLDQN8AXAYl_UEInSLz5tiwCQFwblIbCSRMuqGUhn3ywKXmTSsyJB8fsuo5sYP8BGMRlwVOboffz-Sww6c4eiGlbUbFAi-9zkRfVpYNGgKhbES-UQbKVVrQNNbFQgWRNQ-su8UvuKURG6QZuEh-vdt1Ll4KwQphh8F5Cx6IeJ-yMnR8KiJgOictJ-wEiHi2r8tLC9WsLJxWeAXqYoIBuxDC0QjmGvFDL-FFvXFU_v91HInLnEJTen0Cw_vYp6auNpwoKL5aGVc2-45M6wWpNOOrDwYAU-Zm3zS3bYWhSHXamypTIwmILRU51TIRgHF7qGQ41jrTds8Vy0eoikX4g.jpg','https://cdn4.telesco.pe/file/c6B1qPmOq6LnVIzhtYCPNH-O_gUstbE0qB_YdwgDWpApMM653WaCvJJ7jHPvXF5w2xCNZSAksY52e2M9b4XeOo8kq5mJcEsvWzWz_d5nYwULLxfv9_V9plIYscX_wvAuIJpNDKyLh4T9mweBCmm7CT9dHOXu_a9jYKiAaMd1FNvSIF0E0l85d3kx2IUxkkrbeZtsXzP6D4WA1GvQiFV1QYGEniDoXIhH8NebdYF5hohg9bn4NjnfXH4nkHbk48ppXeQxJosz5s2FCaoId71j4gWXMtrWKdwuIBuJfxr8WjjSbHv_UxdUr-emwrygO2pt8HfkgKTdeIouLd013zoqlw.jpg']},
+      {id:1141,t:'Премиум Поляризация · 1141',s:'Поляризация · UV 400',d:'+ чехол в подарок 🎁\n• антибликовая защита — поляризация\n• защита UV 400',p:2790,o:3490,pct:20,pol:1,ph:0,st:'geometric',fc:['round','oval'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/Dx-4lwmDgGzAX-S8jLazvUwgdpi2PE832s7AKCPP28WfKKVNxmnLGKCUhOhDLJlq0XwyiMl-Us3qnGT_9BiU2uXN7hcI_UWy5HgNTUDxDi8rECQqyi41mQIUR5vCM3KF7vGKhcYHTK_TGJWSL-zL8Tdol6E3HjCPkG-WyVIn_UuXAd3r3utHun8yc3AzwJjPILMBm1t3xdeCi9FCMNEa9hkq_N5stmkET6xReIAHCVkU1ykrrCXy-o2uq8RH4zA74LILpF6-6k3xrWDu_b22miE7du0V1dU0JOSur_m-GZKBcB31YFJS-CDIB0iV-oGQZLJt9_v1KNsABQOF3WC2gw.jpg','https://cdn4.telesco.pe/file/n-2WD5UqC-LaRyfTBfAZR0U1AoDTBPIzosHOyhyZQSIi73QTZ4_-opuJmDzWrjBlPJcOroFr8gWLy_-pdlgkyjxtRnaFRhSWs14aMGQK11I93rXyRjaCPUABiBESSEJbTLo1y1sJR2-LKo8zvmQattxh4UjOvmqLmhmT3he8-TyYkRCNzbrte2SFukbDUMs3BxSmLW6Et5fazhdKdAy9q9dq-_83li76rj9reJQ4RCoXRh4GeWE1YV53WRCl9zwxggmbB8KsHWOUNEu0w2tKfdPw0GKt2qt7lXz8YIfKLieLn7mFuaOe9sO-DC2ZTTaknKDdGobfEV2VmStVAHtaVQ.jpg']},
+      {id:1138,t:'Премиум Поляризация · 1138',s:'Поляризация · UV 400',d:'С поляризацией и защитой UV400 😎 (твёрдый чехол в подарок) 🎁',p:2790,o:3490,pct:20,pol:1,ph:0,st:'wayfarer',fc:['oval','round','square'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/cAsTumhf040Wk13Qhcb2L7YME2u2piD29oH2ylnkGcU5Li_lv_tH5qgGM3kgWtQkhc7YugJrw56MAOVr0JutXCS5-nwuzzB4haMDTHWiUnw3Ykv-xmbAePTCbOtgxVx8ftPyYWypiya_IHzMaS7xWWHqPFi-ds-y8G5lRN1tOroL7kvtXE97WlXZe8ylxQ1ngPPGudtWiuAPnaon7hB-iwk-YtfZem8RVJLv6DQ7cfnvui3f1uGrnV4CK67wsuhDp4pqQ-TyP4Y2oZNbzUsklScijXNzyhXjBuInHvvQ_CPaVyDEv5RmAmSQAdbQLdt39roBsQEg94-sSmawpzqLJg.jpg','https://cdn4.telesco.pe/file/EdsFVpDIe41_Tb_cMXUnLcRxdLb_c0D-h7G7J92xIMTXiBISSRWEeUDfRuejYb1BEVbUxAr9EbqeyHe6GnGgIWjXCMsdNA9USj8bx_1H581p6B3nwahaVY1RVwsTAen2R3-HYjf13Kb1LP26X3NGeCDaphB3jTvACisGGYXXhwyRBZkfp_Bshz06q28MaOikYJ1I7R_yL2lrY0Y5xwupdZzG0557nT7mIsma0T0kAncw8CBRoG-bHqilLPdY4IH3ViTN3tqT7UneD09RgM57M9tPjhWOWxBi4yNhqI7ZO437aqP21tFskmgTPUhNNrVACaut2nu0DHKZYKZ6-AHpxg']},
+      {id:1135,t:'Премиум Поляризация · 1135',s:'Поляризация · UV 400',d:'С поляризацией и защитой UV400 😎 (твёрдый чехол в подарок) 🎁',p:2790,o:3490,pct:20,pol:1,ph:0,st:'cat-eye',fc:['square','heart','oval'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/i_TAtp-NTO9D9eAsrn5Rno0afyY5XfsQKnrfxaFctYQqjDs6sXnVlIoFHEHW-vB2zurzVrJBgKoqhgvhdNEDZ71TRwnjXH89jiJasniybELXXANc8A03qDwTwJgDJzGohnPZtLk7XhiecIp7d-3H070kxEgFbSpzvpOjdj7YkimKB6PBvZDOjzbu6uYy-7w5K3uuD8BnBMZaWpV2ItO0EHjTdkJAi2uuV4MX09bndKKlqiCXkTZY7aj0J3bZ01x21uDpw9W6uMURym2WCJs7B_q4z8KK5NjCSUS_30w6zXRayucm6RdOAh3G9TAGhOc_TD24Uc-9hOL4BIIr0tmdOg.jpg','https://cdn4.telesco.pe/file/GEn_8h9oKt4K4DQlHfiqRh1JuEnaQSq-O9jKUbeRqZAfWsca_bJ36_hvY8G2Im1T6J9QTnHC7ykl6jDvKHGvfaDhZN3bX-nsvqYE5YDWucnWycfqtD0miCYgvNuFcAdqiRxreVqPBqaBlCs00iDpVr2gH-o2YrQjMAOdSqdD2o1vNwexOCzq8SC4FNnjMnsfBGmXw9Ijun93qpxAT4wY1Nkq2IuSHy-v-uSGfN4Mqbp33RtH-PTvzbaddaL1KazfK2coRbWQuRNaqQzBoG7unWNx-XNnclXoMPuPrAcTsrCRQpu-ikB4lu1BydeMpeoA55uRoeNQ6A4-3dgEJc1yvw.jpg']},
+      {id:1132,t:'Премиум Поляризация · 1132',s:'Поляризация · UV 400',d:'С поляризацией и защитой UV 400 😎 (твёрдый чехол в подарок) 🎁',p:2390,o:2990,pct:20,pol:1,ph:0,st:'aviator',fc:['oval','square','heart'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/D6p2OKuh0rdTr8UNqZgHFtlF9r5TimKEkW4aLEx_d-LHRLjMRvJLs-nlY41e1rGiFrABlvLnn82fuFRaqIM4OQ9sSPwNSGt10FBoUDT6Gp98R3GRRnjqoJS2wI1cwrpuA4GK9hKfGS3oUtQhY7gja4pSCgisSVvbVP5EFJtSZLWM0fhbyg5KUAxILsTePxYxic7A_3n6G8_MvaOrNDAhc-KUVrtK2DSdAlfP7rkJ4HOLIJDGoVU_LQPyXl0ynijEWVGvwqZmWhsVgqZjhjZ7XE5hdu_8p5wc6MSqrSEkTr8Y9lH-FsRovGJhXEbtU21gO-ZyRtFj2ib8lp8YAH6kVw.jpg','https://cdn4.telesco.pe/file/D9nIvmPAuKYRrXg312EfRdIvWJ5vwZNNF_Sg1FlhgGpFpm1aN5OYZLIOA_LNaclBG-cRGBKMWuNZYpneDqW0AYl2iCpSU99htT5Z8XppHfEv-Gzg6VMfYEf8SfO8sb9aOicqQYeBBiByZeFqs3JDT1ARN2aYDHAWMJKir1oVkz9_Xr-JlZsfskAJTegTPpc9COzfdidUpfNWX9qhpitIs0yS3AoKcB0DhH0nr1IOBPucBHgPg05dzYxY2ffU20byl9SoIGkcDPogtFSpwZ0qkzKYanMYhcZjBRq5K4NBp1aDmPnIobe6xBwHaIckcsdg4EkdgbZcXxeXa92vF2lNHw.jpg']},
+      {id:1129,t:'Фотохром Поляризация · 1129',s:'Фотохромные · Поляризация · UV 400',d:'С поляризацией и защитой UV 400. Фотохромные — темнеют на солнце 😎 (твёрдый чехол в подарок) 🎁',p:3190,o:3990,pct:20,pol:1,ph:1,st:'aviator',fc:['oval','square','heart'],col:'Фотохром Хамелеон',imgs:['https://cdn4.telesco.pe/file/H52FYUlIiKRIKpqwkkImmfWZsSwdes2lPgZKotgiuRVhSbR3ihI2kPWICSNxSoKFArPi9bNwIOhSs89bk0cieTQV8FQkYSBVB9i_cRGof1Wos_bkT4DCksxJw3q59ePlS-cQxHinw9ApbWBo3ygLZkKkehFn5GyEIGdbdpKTIcQMxKUS9WOu32aGf4nsU47MkaFCWafR6diVb2Bxfl0uEvb6j2n3_U8iIh_qregP79mYRgFB7fTxp6AApTwVnRwsLSnZAOp6oP4fj4UEOAIakhoUJaNJVAI1P93IEb694AxyXzr-yr2Uu4_p5SudjgplB6Y-IlcexI86-JB40Jj7pA.jpg','https://cdn4.telesco.pe/file/dciEYhUrCHGtbmNPAG8wg7n4OxgtWkGxmTooZD2FvHluDY3rnhnZxinsOKEr8sd289sE9gozufoM6yknCO0CZteGXGKykPC8qpWGGQ9J6rSXnSMkHHPStP51J1tcjge8J5skqPrIr-1b_2XOOs4EranvBHRNHuAa2cOTDxVFkByQblUeL2LPwYHe0l0O0jdwik86VedBxMkKIjuf1iWglMzEEF8nIJrIK-lVVrkmDzRdm-aZG6zef0HE5ga-K8phRQUos-HgMxKdkP_pKYsovswkQBazP5VqhiB5xucmZPAkH9kwG4raQ8qHKbBaj65oRDszzZuRacJR0Fiibu2vFA.jpg']},
+      {id:1125,t:'Премиум Поляризация · 1125',s:'Поляризация · UV 400',d:'С поляризацией и защитой от ультрафиолета 😎\n+ твёрдый чехол в подарок 🎁',p:2390,o:2990,pct:20,pol:1,ph:0,st:'geometric',fc:['round','oval'],col:'Графит · Классика',imgs:['https://cdn4.telesco.pe/file/GuKalS4nkix4nFu7PgTLglQAYlB5K6uXA6K9d51-nLIzRROdm753bCBFcV4Fy97Mkg7T2QWERYaBjqN2ODBVZ-OKdDfaln_oBOHekqlUkdDx5xmJP2SNiiMGO9gPW2ktgzxKU2BZUvwlhJjjiVlKlgsz1gzhMALk5h1eIO_w6QFowMmMrP98E4cDy5QfVeFsACOZVzyLiX1-pkZ67cbB7_WA0vHytVIxWuh0aQeHayzcPUrlfETRpmaMkuANsbe2HHqpxUeaCF0xrUCEA0wDIaug8zRhQwvCcBHqC2oe0rseDnZU0e5nqHrayftBF3ZGH6pp9os_jR7ycksP1IysJw.jpg','https://cdn4.telesco.pe/file/Exo-aIXzmTSZtXV8wsnKJTjs4EfQgDlV318BoxrHEbPi9x7y3djU7Rp5Prb1SmDdiHmmFoOJ7v8QhH2zNhiESwKzWDoLJOL5xTsi9uBKCmyO1tIMx-UNJy7dtJrS-7dj4eP6VzRkp_482291Q_xhaFU1awHveKBlv_9Z95ZFMzqjDFGbMlciuwk35JUedm5aQ0wKRk2_uZkYfCOcSqf31BSCaVMMxQdJWQDsgSDb5uKQ2-GZVSo5fC1pcHe2OoK0hy364Du5o0H04zGgnBxsRjplI9wzPrVukG-lZsf_ymm3G_ut6OKMwhDzjONhIlXrtsNhRJKerOfBar6psbXoVQ']},
+      {id:1123,t:'Оправа Эспрессо · 1123',s:'Поляризация · UV 400',d:'Стильная оправа в цвете шоколада, для тех кто любит необычные оправы. С поляризацией и защитой от ультрафиолета 😎\n+ твёрдый чехол в подарок 🎁',p:3990,o:4990,pct:20,pol:1,ph:0,st:'cat-eye',fc:['square','heart','oval'],col:'Шоколад',imgs:['https://cdn4.telesco.pe/file/HLqivRoc_aljdxhBjWD433XimYfvw7AOBUh2NKw3FMnU2uSVMb7gOxaAQ7EjpfwkHmzLHUrhvvSworgkga1ai98z1I0GX2QFanvkAwHlqP32pb8i2SGp_RD5AU7u0tPoaUQGlTGecb4wTjL1Xwk2w6yBNk_-Esxb3stb473m70qCQjQjOdjOH67Pv30e-HEEFIk6phYIgqHdBnEFtNtq2iBqxxTxS3dPA_NSUsA9yDcpyE8bhDysE1Q0M9Cx6cClolb6HlpJo78x1XILYCg9xl5NKPKz2dSrVPEysnMAvehPcuoc-fyfn0PepuFoNLsZ9DxAL5x1uIIB_6wiXveZYw.jpg','https://cdn4.telesco.pe/file/Ms3LOm1SfQzLzW5fhe7ZQifns9L5h89hhx9EDxJfHjyiW7gPfTqb3kGSe9MjyJleol2y4-Sa6zc1cF9DzsGv6EB5y5SwUqHeenKq-kr-VvPxsQXUZLtt_QsbmRptqVgYOwVjeX1FYj0ZCw5nz4iiGaae5xz4CqZeA1QTHiKkP6mtsQBpG_8mqYavyGJnIAwRiJCIsfM8cb9QHOltPuxT8XO5VbyieltJyrgiX1F8gj_Yf93Lgqv62vP0nJbTckFkm-rH6sJLaROGuw7jxhhjtIGBZffwdi_wfDWEGgT1vJbZ7iRP3_lBVlNZDba-5jH-u6NBsucAUdRdjEo4EwKs3A']},
+      {id:1082,t:'Авиатор Пляжный Фотохром · 1082',s:'Фотохромные · Поляризация · UV 400',d:'Модель в наличии, с поляризацией и защитой UV 400. Фотохромные — темнеют на солнце 😎 (твёрдый чехол в подарок) 🎁',p:3190,o:3990,pct:20,pol:1,ph:1,st:'aviator',fc:['oval','square','heart'],col:'Янтарь Фотохром',imgs:[OUTDOOR_SUN_PHOTO]}
+    ];
+
+    var state = {
+      tab: 'catalog',
+      cat: 'all',
+      sort: 'new',
+      q: '',
+      favs: JSON.parse(localStorage.getItem('obl_favs') || '[]'),
+      cart: JSON.parse(localStorage.getItem('obl_cart') || '[]'),
+      compare: [],
+      lensMode: 'polarized',
+      lensSplit: 56,
+      sunPower: 72,
+      face: 'oval',
+      fitPriority: 'any',
+      tryPhoto: null,
+      fScale: 100, fTop: 38, fTilt: 0,
+      delivery: 'СДЭК'
+    };
+
+    function fmt(n) { return n ? n.toLocaleString('ru-RU') + ' ₽' : 'По запросу'; }
+    function byId(id) { return PRODUCTS.find(function(x){ return x.id === id; }); }
+    function saveState() {
+      localStorage.setItem('obl_favs', JSON.stringify(state.favs));
+      localStorage.setItem('obl_cart', JSON.stringify(state.cart));
+      updateCartBadge();
+    }
+    function updateCartBadge() {
+      var cnt = state.cart.reduce(function(s,i){ return s + i.qty; }, 0);
+      document.getElementById('cart-badge').textContent = cnt ? '· ' + cnt : '';
+    }
+
+    function setTab(t) {
+      haptic('light');
+      state.tab = t;
+      document.querySelectorAll('[data-nav]').forEach(function(el){ el.classList.toggle('active', el.dataset.nav === t); });
+      document.querySelectorAll('[data-bnav]').forEach(function(el){ el.classList.toggle('active', el.dataset.bnav === t); });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function toggleFav(id, e) {
+      if (e) e.stopPropagation();
+      haptic('light');
+      var idx = state.favs.indexOf(id);
+      if (idx >= 0) state.favs.splice(idx, 1); else state.favs.push(id);
+      saveState(); render();
+    }
+
+    function toggleCompare(id, e) {
+      if (e) e.stopPropagation();
+      haptic('light');
+      var idx = state.compare.indexOf(id);
+      if (idx >= 0) state.compare.splice(idx, 1);
+      else { if (state.compare.length >= 2) state.compare.shift(); state.compare.push(id); }
+      render();
+    }
+
+    function addCart(id, e) {
+      if (e) e.stopPropagation();
+      haptic('medium');
+      var found = state.cart.find(function(c){ return c.id === id; });
+      if (found) found.qty = Math.min(10, found.qty + 1);
+      else state.cart.push({ id: id, qty: 1 });
+      saveState(); render();
+    }
+
+    function filteredList() {
+      var q = state.q.trim().toLowerCase();
+      var list = PRODUCTS.filter(function(p) {
+        if (state.cat === 'photo' && !p.ph) return false;
+        if (state.cat === 'polar' && !p.pol) return false;
+        if (state.cat === 'sale' && !p.pct) return false;
+        if (q && (p.t + ' ' + p.s + ' ' + p.d + ' ' + p.col).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      return list.sort(function(a,b){
+        if (state.sort === 'asc') return a.p - b.p;
+        if (state.sort === 'desc') return b.p - a.p;
+        return b.id - a.id;
+      });
+    }
+
+    function renderCatalog() {
+      var list = filteredList();
+      var stories = [
+        { label: 'Новинки', items: PRODUCTS.slice(0,4) },
+        { label: 'Фотохром', items: PRODUCTS.filter(function(p){ return p.ph; }) },
+        { label: 'Поляризация', items: PRODUCTS.filter(function(p){ return p.pol; }).slice(0,5) },
+        { label: 'Скидка −20%', items: PRODUCTS.filter(function(p){ return p.pct; }).slice(0,5) }
+      ];
+      var sortTxt = state.sort === 'new' ? 'Сначала новые' : state.sort === 'asc' ? 'Дешевле' : 'Дороже';
+      return ''
+        + '<section class="hero">'
+        + '  <img class="hero-bg" src="' + OUTDOOR_SUN_PHOTO + '" referrerpolicy="no-referrer" alt="OBLIKROOM" />'
+        + '  <div class="hero-scrim"></div>'
+        + '  <div class="hero-inner">'
+        + '    <span style="font-size:12px;color:#D4AF6A;font-weight:600">@oblikroom · Коллекция 2024–2026</span>'
+        + '    <h1>Очки со стилем и 100% защитой UV 400</h1>'
+        + '    <p>Антибликовая поляризация, фотохромные линзы и твёрдый чехол в подарок к каждому заказу.</p>'
+        + '    <div class="hero-actions">'
+        + '      <button class="btn-light" onclick="setTab(\'fit\')">✦ Подобрать по лицу</button>'
+        + '      <button class="btn-glass" onclick="setTab(\'lenses\')">👁️ Тест линз</button>'
+        + '    </div>'
+        + '  </div>'
+        + '</section>'
+        + '<div class="stories no-sb">'
+        + stories.map(function(st, i){
+            return '<button class="story-btn" onclick="openStory(' + i + ')">'
+              + '<div class="story-ring"><img src="' + st.items[0].imgs[0] + '" referrerpolicy="no-referrer" loading="lazy" alt="' + st.label + '"/></div>'
+              + '<span class="story-label">' + st.label + '</span></button>';
+          }).join('')
+        + '</div>'
+        + '<div class="controls">'
+        + '  <div class="search-row">'
+        + '    <div class="search-box"><input type="search" value="' + state.q.replace(/"/g,'&quot;') + '" placeholder="Поиск по моделям, цвету, фотохрому..." oninput="state.q=this.value;renderGridOnly()" /></div>'
+        + '    <button class="sort-btn" onclick="cycleSort()">⇅ ' + sortTxt + '</button>'
+        + '  </div>'
+        + '  <div class="tabs-row no-sb">'
+        + [{id:'all',l:'Все'},{id:'photo',l:'Фотохром'},{id:'polar',l:'Поляризация'},{id:'sale',l:'Скидки −20%'}].map(function(t){
+            return '<button class="tab-btn ' + (state.cat===t.id?'active':'') + '" onclick="state.cat=\'' + t.id + '\';haptic(\'light\');render()">' + t.l + '</button>';
+          }).join('')
+        + '  </div>'
+        + '</div>'
+        + (state.compare.length ? '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><span style="font-size:12px;font-weight:600">⚖️ Сравнение: ' + state.compare.length + ' из 2</span><button class="cart-btn" onclick="setTab(\'fit\')">Сравнить</button></div>' : '')
+        + '<div id="grid-wrap">' + renderGridHtml(list) + '</div>';
+    }
+
+    function renderGridHtml(list) {
+      if (!list.length) return '<div class="panel" style="text-align:center;padding:32px">Модели не найдены</div>';
+      return '<div class="grid">' + list.map(function(p) {
+        var fav = state.favs.indexOf(p.id) >= 0;
+        var cmp = state.compare.indexOf(p.id) >= 0;
+        var inCart = state.cart.find(function(c){ return c.id === p.id; });
+        return '<article class="card">'
+          + '<div class="card-media" onclick="openProduct(' + p.id + ')">'
+          + '  <img src="' + p.imgs[0] + '" referrerpolicy="no-referrer" loading="lazy" alt="' + p.t + '" />'
+          + '  <div class="card-actions">'
+          + '    <button class="icon-round ' + (cmp?'on':'') + '" onclick="toggleCompare(' + p.id + ',event)" title="Сравнить">⚖</button>'
+          + '    <button class="icon-round" onclick="toggleFav(' + p.id + ',event)" title="В избранное">' + (fav?'♥':'♡') + '</button>'
+          + '  </div>'
+          + '</div>'
+          + '<div onclick="openProduct(' + p.id + ')">'
+          + '  <p class="card-meta">' + p.s + '</p>'
+          + '  <h3 class="card-title">' + p.t + '</h3>'
+          + '</div>'
+          + '<div class="card-foot">'
+          + '  <div><div><span class="price-now tabular">' + fmt(p.p) + '</span>' + (p.o ? '<span class="price-old tabular">' + fmt(p.o) + '</span>' : '') + '</div>'
+          + '  <div class="card-sub">−' + p.pct + '% · чехол в подарок</div></div>'
+          + '  <button class="add-sq ' + (inCart?'in':'') + '" onclick="addCart(' + p.id + ',event)">' + (inCart?'✓':'+') + '</button>'
+          + '</div>'
+          + '</article>';
+      }).join('') + '</div>';
+    }
+
+    function renderGridOnly() {
+      var wrap = document.getElementById('grid-wrap');
+      if (wrap) wrap.innerHTML = renderGridHtml(filteredList());
+    }
+    function cycleSort() {
+      haptic('light');
+      state.sort = state.sort === 'new' ? 'asc' : state.sort === 'asc' ? 'desc' : 'new';
+      render();
+    }
+
+    function renderLenses() {
+      var info = {
+        polarized: ['Антибликовая поляризация', 'Отсекает до 99% солнечных бликов от воды, песка и асфальта — картинка становится насыщенной и контрастной без напряжения глаз.'],
+        photo: ['Фотохром (хамелеон)', 'Линза автоматически темнеет за 12 секунд под УФ-лучами на ярком пляже или трассе и становится светлее в тени.'],
+        uv400: ['100% защита UV 400', 'Полностью блокирует ультрафиолет UVA и UVB до 400 нм для здоровья сетчатки.']
+      }[state.lensMode];
+      var protFilter = state.lensMode === 'polarized'
+        ? 'contrast(1.24) saturate(1.18) brightness(.84)'
+        : state.lensMode === 'photo'
+          ? 'contrast(' + (1 + (state.sunPower/100)*0.18).toFixed(2) + ') brightness(' + (1 - (state.sunPower/100)*0.42).toFixed(2) + ') saturate(1.08)'
+          : 'contrast(1.14) saturate(1.08) brightness(.88)';
+
+      return ''
+        + '<p style="font-size:12px;color:var(--accent);font-weight:600;margin:0">Оптическая лаборатория · UV400</p>'
+        + '<h2 class="font-display" style="font-size:30px;margin:4px 0 12px">Симулятор поляризации и фотохрома</h2>'
+        + '<div class="seg-bar">'
+        + [{id:'polarized',l:'Поляризация'},{id:'photo',l:'Фотохром'},{id:'uv400',l:'UV 400'}].map(function(m){
+            return '<button class="' + (state.lensMode===m.id?'active':'') + '" onclick="state.lensMode=\'' + m.id + '\';haptic(\'light\');render()">' + m.l + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="lens-stage" onpointerdown="dragLens(event)" onpointermove="if(event.buttons===1||event.pointerType!==\'mouse\')dragLens(event)">'
+        + '  <img class="lens-img" src="' + OUTDOOR_SUN_PHOTO + '" referrerpolicy="no-referrer" style="filter:brightness(1.25) contrast(.82) saturate(.78)" alt="Без очков"/>'
+        + '  <div class="lens-glare"></div>'
+        + '  <div id="lens-prot" class="lens-protected" style="clip-path:inset(0 0 0 ' + state.lensSplit + '%)">'
+        + '    <img class="lens-img" src="' + OUTDOOR_SUN_PHOTO + '" referrerpolicy="no-referrer" style="filter:' + protFilter + '" alt="Через линзу OBLIKROOM"/>'
+        + (state.lensMode==='photo' ? '<div style="position:absolute;inset:0;background:#1b1610;opacity:' + ((state.sunPower/100)*0.32).toFixed(2) + '"></div>' : '')
+        + '  </div>'
+        + '  <div class="lens-tag" style="left:10px;background:rgba(0,0,0,.62);color:#fff">Без очков</div>'
+        + '  <div class="lens-tag" style="right:10px;background:rgba(22,21,19,.86);color:#D4AF6A">Линза OBLIKROOM · Антиблик</div>'
+        + '  <div id="lens-div" class="lens-divider" style="left:' + state.lensSplit + '%"><div class="lens-knob">↔</div></div>'
+        + '  <input class="lens-range" type="range" min="8" max="92" value="' + state.lensSplit + '" oninput="updateLensSplit(this.value)" />'
+        + '</div>'
+        + (state.lensMode === 'photo' ? '<div class="panel"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600"><span>Уровень солнца</span><span class="tabular" style="color:var(--accent)">' + state.sunPower + '%</span></div><input style="width:100%;margin-top:8px;accent-color:var(--accent)" type="range" min="15" max="95" value="' + state.sunPower + '" oninput="state.sunPower=+this.value;render()" /></div>' : '')
+        + '<div class="panel"><div style="font-size:14px;font-weight:700">' + info[0] + '</div><p style="font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5">' + info[1] + '</p></div>'
+        + '<div class="panel"><div style="font-size:12px;color:var(--accent);font-weight:600">✦ В каждом заказе</div><div class="font-display" style="font-size:24px;font-weight:600;margin:4px 0">Твёрдый чехол в подарок</div><p style="font-size:12px;color:var(--muted);margin:0;line-height:1.5">Каждая пара очков @oblikroom укомплектована жёстким защитным футляром без доплаты.</p></div>';
+    }
+
+    function dragLens(e) {
+      var rect = e.currentTarget.getBoundingClientRect();
+      var pct = Math.min(92, Math.max(8, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+      updateLensSplit(pct);
+    }
+
+    function updateLensSplit(val) {
+      state.lensSplit = +val;
+      var prot = document.getElementById('lens-prot');
+      var div = document.getElementById('lens-div');
+      if (prot) prot.style.clipPath = 'inset(0 0 0 ' + val + '%)';
+      if (div) div.style.left = val + '%';
+    }
+
+    function renderFit() {
+      var faces = [
+        {id:'oval',l:'Овальное',adv:'Подходят почти любые силуэты, особенно авиаторы и классика.'},
+        {id:'round',l:'Круглое',adv:'Геометричные и вытянутые оправы чётко балансируют пропорции.'},
+        {id:'square',l:'Квадратное',adv:'Закруглённые и мягкие формы «кошачий глаз» смягчают контур.'},
+        {id:'heart',l:'Сердцевидное',adv:'Лёгкие авиаторы и тонкие оправы гармонизируют верх и низ лица.'}
+      ];
+      var curFace = faces.find(function(f){ return f.id === state.face; }) || faces[0];
+      var recs = PRODUCTS.slice().sort(function(a,b){
+        var sa = (a.fc.indexOf(state.face)>=0?3:0) + (state.fitPriority==='ph'&&a.ph?4:0) + (state.fitPriority==='pol'&&a.pol?3:0);
+        var sb = (b.fc.indexOf(state.face)>=0?3:0) + (state.fitPriority==='ph'&&b.ph?4:0) + (state.fitPriority==='pol'&&b.pol?3:0);
+        return sb - sa;
+      }).slice(0, 6);
+
+      var cmpHtml = '';
+      if (state.compare.length) {
+        cmpHtml = '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong style="font-size:13px">⚖️ Сравнение (' + state.compare.length + '/2)</strong><button style="font-size:12px;color:var(--muted)" onclick="state.compare=[];render()">Очистить</button></div><div class="grid" style="grid-template-columns:repeat(2,1fr)">'
+          + state.compare.map(function(id){
+              var p = byId(id); if (!p) return '';
+              return '<div style="background:var(--elevated);padding:10px;border-radius:12px"><img src="' + p.imgs[0] + '" referrerpolicy="no-referrer" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px" onclick="openProduct(' + p.id + ')"/><div style="font-size:12px;font-weight:600;margin-top:6px">' + p.t + '</div><div class="tabular" style="font-size:13px;font-weight:700;color:var(--accent)">' + fmt(p.p) + '</div><div style="font-size:11px;color:var(--muted);margin-top:4px">UV400: Да · Поляризация: ' + (p.pol?'Да':'Нет') + ' · Фотохром: ' + (p.ph?'Да':'Нет') + '</div></div>';
+            }).join('')
+          + '</div></div>';
+      }
+
+      return cmpHtml
+        + '<p style="font-size:12px;color:var(--accent);font-weight:600;margin:0">Индивидуальный подбор</p>'
+        + '<h2 class="font-display" style="font-size:30px;margin:4px 0 12px">Подбор по форме лица</h2>'
+        + '<div class="face-grid">'
+        + faces.map(function(f){
+            return '<button class="face-btn ' + (state.face===f.id?'active':'') + '" onclick="state.face=\'' + f.id + '\';haptic(\'light\');render()"><span>' + f.l + '</span></button>';
+          }).join('')
+        + '</div>'
+        + '<div class="tabs-row no-sb" style="margin-bottom:12px">'
+        + [{id:'any',l:'Любая оптика'},{id:'ph',l:'Фотохром'},{id:'pol',l:'Поляризация'}].map(function(o){
+            return '<button class="tab-btn ' + (state.fitPriority===o.id?'active':'') + '" onclick="state.fitPriority=\'' + o.id + '\';haptic(\'light\');render()">' + o.l + '</button>';
+          }).join('')
+        + '</div>'
+        + '<div class="panel" style="font-size:12px;line-height:1.5"><strong>' + curFace.l + ' лицо:</strong> <span style="color:var(--muted)">' + curFace.adv + '</span></div>'
+        + renderGridHtml(recs);
+    }
+
+    function renderAtelier() {
+      var favItems = PRODUCTS.filter(function(p){ return state.favs.indexOf(p.id) >= 0; });
+      return ''
+        + '<div class="panel">'
+        + '  <div style="display:flex;align-items:center;gap:14px">'
+        + '    <img src="' + CHANNEL.avatar + '" referrerpolicy="no-referrer" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:1.5px solid var(--accent)" alt="OBLIKROOM"/>'
+        + '    <div><div style="font-size:12px;color:var(--accent);font-weight:600">' + CHANNEL.username + '</div><div class="font-display" style="font-size:26px;font-weight:600">OBLIKROOM</div><div class="tabular" style="font-size:11px;color:var(--muted)">' + CHANNEL.subs + ' подписчиков · ' + CHANNEL.photos + ' фото · ' + CHANNEL.videos + ' видео</div></div>'
+        + '  </div>'
+        + '  <p style="font-size:13px;color:var(--muted);line-height:1.5;margin:14px 0">🕶️ Очки со стилем и защитой! 100% UV-защита для здоровья глаз, поляризация, трендовые модели 2024–2026 и твёрдый чехол в подарок.</p>'
+        + '  <div style="display:grid;gap:8px">'
+        + '    <button class="primary-cta" onclick="openTgLink(\'https://t.me/' + CHANNEL.contact + '\')">Написать менеджеру @' + CHANNEL.contact + '</button>'
+        + '    <button class="sort-btn" style="height:44px;width:100%" onclick="openTgLink(\'' + CHANNEL.url + '\')">Открыть канал @oblikroom ↗</button>'
+        + '  </div>'
+        + '</div>'
+        + '<h3 style="font-size:15px;margin:14px 0 10px">Избранное (' + favItems.length + ')</h3>'
+        + (favItems.length ? renderGridHtml(favItems) : '<div class="panel" style="font-size:12px;color:var(--muted);text-align:center">Нажмите ♡ на любой модели в каталоге, чтобы сохранить её сюда.</div>');
+    }
+
+    function openStory(groupIdx) {
+      haptic('light');
+      var groups = [
+        { label: 'Новинки', items: PRODUCTS.slice(0,4) },
+        { label: 'Фотохром', items: PRODUCTS.filter(function(p){ return p.ph; }) },
+        { label: 'Поляризация', items: PRODUCTS.filter(function(p){ return p.pol; }).slice(0,5) },
+        { label: 'Скидка −20%', items: PRODUCTS.filter(function(p){ return p.pct; }).slice(0,5) }
+      ];
+      var grp = groups[groupIdx], idx = 0;
+      var modal = document.getElementById('story-modal');
+      function draw() {
+        var item = grp.items[idx];
+        modal.innerHTML = ''
+          + '<div style="display:flex;gap:5px;padding:14px 16px 8px">'
+          + grp.items.map(function(_,i){ return '<div style="flex:1;height:2px;background:' + (i<=idx?'#D4AF6A':'rgba(255,255,255,.22)') + '"></div>'; }).join('')
+          + '</div>'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 16px 10px">'
+          + '  <div><div style="font-size:11px;color:#D4AF6A">' + grp.label + '</div><div style="font-size:14px;font-weight:600">' + item.t + '</div></div>'
+          + '  <button style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff" onclick="document.getElementById(\'story-modal\').classList.add(\'hidden\')">✕</button>'
+          + '</div>'
+          + '<div style="position:relative;flex:1;overflow:hidden">'
+          + '  <img src="' + item.imgs[0] + '" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover"/>'
+          + '  <div style="position:absolute;inset:0;display:flex">'
+          + '    <button style="width:35%;height:100%" onclick="storyPrev()"></button>'
+          + '    <button style="width:65%;height:100%" onclick="storyNext()"></button>'
+          + '  </div>'
+          + '  <div style="position:absolute;left:0;right:0;bottom:0;padding:24px 18px;background:linear-gradient(to top,rgba(0,0,0,.9),transparent)">'
+          + '    <div class="font-display tabular" style="font-size:26px;font-weight:600">' + fmt(item.p) + '</div>'
+          + '    <button class="btn-light" style="width:100%;justify-content:center;margin-top:10px;height:46px" onclick="document.getElementById(\'story-modal\').classList.add(\'hidden\');openProduct(' + item.id + ')">Открыть модель ↗</button>'
+          + '  </div>'
+          + '</div>';
+      }
+      window.storyPrev = function(){ if (idx > 0) { idx--; draw(); } };
+      window.storyNext = function(){ if (idx + 1 < grp.items.length) { idx++; draw(); } else modal.classList.add('hidden'); };
+      modal.classList.remove('hidden');
+      draw();
+    }
+
+    function openProduct(id) {
+      haptic('light');
+      var p = byId(id); if (!p) return;
+      var imgIdx = 0, tryMode = false;
+      var sheet = document.getElementById('sheet-content');
+      function draw() {
+        var inCart = state.cart.find(function(c){ return c.id === p.id; });
+        var mediaHtml = !tryMode
+          ? '<div style="position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--elevated)"><img src="' + p.imgs[imgIdx] + '" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover"/>'
+            + (p.imgs.length > 1 ? '<button style="position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:10px;font-size:12px" onclick="nextProdImg()">Фото ' + (imgIdx+1) + '/' + p.imgs.length + ' ↻</button>' : '')
+            + '</div>'
+          : '<div class="panel" style="padding:12px">'
+            + '  <div style="position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--elevated);display:flex;align-items:center;justify-content:center">'
+            + (state.tryPhoto ? '<img src="' + state.tryPhoto + '" style="width:100%;height:100%;object-fit:cover"/>' : '<svg viewBox="0 0 200 220" style="width:75%;opacity:.4"><ellipse cx="100" cy="95" rx="48" ry="62" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M42 205 C45 168 72 156 100 156 C128 156 155 168 158 205" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>')
+            + '    <svg id="try-frame" viewBox="0 0 220 76" style="position:absolute;left:50%;width:54%;top:' + state.fTop + '%;transform:translateX(-50%) scale(' + (state.fScale/100) + ') rotate(' + state.fTilt + 'deg);pointer-events:none"><rect x="16" y="14" width="78" height="50" rx="16" fill="rgba(18,18,22,.78)" stroke="#1c1b19" stroke-width="4"/><rect x="126" y="14" width="78" height="50" rx="16" fill="rgba(18,18,22,.78)" stroke="#1c1b19" stroke-width="4"/><path d="M94 26 Q110 21 126 26" fill="none" stroke="#1c1b19" stroke-width="3"/></svg>'
+            + '  </div>'
+            + '  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;font-size:11px">'
+            + '    <label>Ширина<input type="range" min="65" max="140" value="' + state.fScale + '" style="width:100%" oninput="state.fScale=+this.value;updTry()"/></label>'
+            + '    <label>Посадка<input type="range" min="18" max="62" value="' + state.fTop + '" style="width:100%" oninput="state.fTop=+this.value;updTry()"/></label>'
+            + '    <label>Наклон<input type="range" min="-12" max="12" value="' + state.fTilt + '" style="width:100%" oninput="state.fTilt=+this.value;updTry()"/></label>'
+            + '  </div>'
+            + '  <label class="sort-btn" style="display:flex;align-items:center;justify-content:center;width:100%;margin-top:8px;cursor:pointer">Загрузить своё селфи<input type="file" accept="image/*" style="display:none" onchange="loadSelfie(this)"/></label>'
+            + '</div>';
+
+        sheet.innerHTML = ''
+          + '<div class="sheet-head"><span style="font-size:12px;color:var(--muted)">Модель #' + p.id + ' · ' + p.col + '</span><button class="icon-round" onclick="closeSheet()">✕</button></div>'
+          + '<div class="sheet-body">'
+          + mediaHtml
+          + '<div style="display:flex;gap:8px;margin-top:10px"><button class="sort-btn" style="flex:1" onclick="toggleTry()">' + (tryMode ? 'Вернуться к фото' : '📷 Примерка на фото') + '</button><button class="sort-btn" onclick="openTgLink(\'https://t.me/oblikroom/' + p.id + '\')">Пост в ТГ ↗</button></div>'
+          + '<h2 class="font-display" style="font-size:28px;margin:14px 0 6px">' + p.t + '</h2>'
+          + '<div><span class="tabular" style="font-size:22px;font-weight:700">' + fmt(p.p) + '</span>' + (p.o ? '<span class="price-old tabular" style="font-size:15px">' + fmt(p.o) + '</span>' : '') + '</div>'
+          + '<p style="font-size:13px;color:var(--muted);white-space:pre-line;line-height:1.55;margin-top:12px">' + p.d + '</p>'
+          + '</div>'
+          + '<div class="sheet-foot">'
+          + (inCart
+              ? '<button class="primary-cta" onclick="openCart()">В корзине (' + inCart.qty + ') — Оформить</button>'
+              : '<button class="primary-cta" onclick="addCart(' + p.id + ');openProduct(' + p.id + ')">В корзину — ' + fmt(p.p) + '</button>')
+          + '</div>';
+      }
+      window.nextProdImg = function(){ imgIdx = (imgIdx + 1) % p.imgs.length; draw(); };
+      window.toggleTry = function(){ tryMode = !tryMode; draw(); };
+      window.updTry = function(){
+        var el = document.getElementById('try-frame');
+        if (el) { el.style.top = state.fTop + '%'; el.style.transform = 'translateX(-50%) scale(' + (state.fScale/100) + ') rotate(' + state.fTilt + 'deg)'; }
+      };
+      window.loadSelfie = function(inp){
+        var f = inp.files && inp.files[0]; if (!f) return;
+        var r = new FileReader(); r.onload = function(){ state.tryPhoto = r.result; draw(); }; r.readAsDataURL(f);
+      };
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+      draw();
+    }
+
+    function openCart() {
+      haptic('light');
+      var sheet = document.getElementById('sheet-content');
+      var tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || {};
+      var defName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+      var defContact = tgUser.username ? '@' + tgUser.username : '';
+
+      function drawCart(orderDone) {
+        var total = state.cart.reduce(function(s,c){ var p = byId(c.id); return s + (p?p.p*c.qty:0); }, 0);
+        if (orderDone) {
+          sheet.innerHTML = ''
+            + '<div class="sheet-head"><strong>Заказ сформирован</strong><button class="icon-round" onclick="closeSheet()">✕</button></div>'
+            + '<div class="sheet-body"><div class="panel"><div class="font-display" style="font-size:26px;font-weight:600">' + orderDone.num + '</div><pre style="white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.5;background:var(--elevated);padding:12px;border-radius:12px">' + orderDone.txt + '</pre><button class="primary-cta" onclick="openTgLink(\'' + orderDone.link + '\')">Отправить менеджеру @' + CHANNEL.contact + '</button></div></div>';
+          return;
+        }
+        sheet.innerHTML = ''
+          + '<div class="sheet-head"><strong>Корзина</strong><button class="icon-round" onclick="closeSheet()">✕</button></div>'
+          + '<div class="sheet-body">'
+          + (!state.cart.length
+              ? '<div class="panel" style="text-align:center;padding:36px">Корзина пока пуста</div>'
+              : state.cart.map(function(c){
+                  var p = byId(c.id); if (!p) return '';
+                  return '<div class="panel" style="display:flex;gap:12px;align-items:center;padding:12px">'
+                    + '<img src="' + p.imgs[0] + '" referrerpolicy="no-referrer" style="width:64px;height:64px;border-radius:10px;object-fit:cover"/>'
+                    + '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">' + p.t + '</div><div class="tabular" style="font-size:13px;font-weight:700;margin-top:4px">' + fmt(p.p * c.qty) + '</div></div>'
+                    + '<div style="display:flex;align-items:center;gap:6px"><button class="icon-round" onclick="chgQty(' + p.id + ',-1)">−</button><span class="tabular" style="font-size:13px;font-weight:600">' + c.qty + '</span><button class="icon-round" onclick="chgQty(' + p.id + ',1)">+</button></div>'
+                    + '</div>';
+                }).join('')
+                + '<div class="panel" style="background:var(--elevated);display:flex;justify-content:space-between;font-size:12px"><span>🎁 Твёрдый чехол OBLIKROOM</span><strong style="color:var(--accent)">0 ₽</strong></div>'
+                + '<div class="tabs-row no-sb" style="margin-bottom:10px">'
+                + ['СДЭК','Почта России','Курьер','Самовывоз'].map(function(d){
+                    return '<button class="tab-btn ' + (state.delivery===d?'active':'') + '" onclick="state.delivery=\'' + d + '\';openCart()">' + d + '</button>';
+                  }).join('')
+                + '</div>'
+                + '<input id="c-name" class="field" placeholder="Ваше имя" value="' + defName.replace(/"/g,'&quot;') + '"/>'
+                + '<input id="c-contact" class="field" placeholder="Telegram @username или телефон" value="' + defContact.replace(/"/g,'&quot;') + '"/>'
+            )
+          + '</div>'
+          + (state.cart.length ? '<div class="sheet-foot"><div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px"><span>Итого</span><strong class="tabular">' + fmt(total) + '</strong></div><button class="primary-cta" onclick="submitOrder()">Оформить заказ в Telegram</button></div>' : '');
+      }
+      window.chgQty = function(id, d){
+        var item = state.cart.find(function(c){ return c.id === id; });
+        if (!item) return;
+        item.qty += d;
+        if (item.qty <= 0) state.cart = state.cart.filter(function(c){ return c.id !== id; });
+        saveState(); render(); drawCart();
+      };
+      window.submitOrder = function(){
+        haptic('medium');
+        var num = 'OBL-' + Math.floor(1000 + Math.random()*9000);
+        var total = 0;
+        var lines = state.cart.map(function(c, i){
+          var p = byId(c.id); total += p.p * c.qty;
+          return (i+1) + '. ' + p.t + ' × ' + c.qty + ' — ' + fmt(p.p * c.qty);
+        });
+        var nm = (document.getElementById('c-name')||{}).value || '';
+        var ct = (document.getElementById('c-contact')||{}).value || '';
+        var txt = ['Заказ ' + num + ' из OBLIKROOM Mini App',''].concat(lines, ['+ Твёрдый чехол в подарок','','Итого: ' + fmt(total),'Получение: ' + state.delivery, nm?'Имя: '+nm:'', ct?'Контакт: '+ct:'']).filter(Boolean).join('\n');
+        var link = 'https://t.me/' + CHANNEL.contact + '?text=' + encodeURIComponent(txt);
+        try { window.Telegram.WebApp.sendData(JSON.stringify({ orderNumber: num, total: total, summary: txt })); } catch (e) {}
+        state.cart = []; saveState(); render();
+        drawCart({ num: num, txt: txt, link: link });
+      };
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+      drawCart();
+    }
+
+    function closeSheet() {
+      document.getElementById('sheet-backdrop').classList.add('hidden');
+    }
+
+    function render() {
+      var main = document.getElementById('app-main');
+      if (state.tab === 'catalog') main.innerHTML = renderCatalog();
+      else if (state.tab === 'lenses') main.innerHTML = renderLenses();
+      else if (state.tab === 'fit') main.innerHTML = renderFit();
+      else main.innerHTML = renderAtelier();
+      updateCartBadge();
+    }
+
+    render();
+  </script>
+</body>
+</html>
